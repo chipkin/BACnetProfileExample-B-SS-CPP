@@ -10,6 +10,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
+- **Links to the stack documentation on bacnetstack.com:** the profile and BIBB
+  pages, building the examples and presets, troubleshooting and debug logging,
+  the new-device checklist, serving property values, the property callbacks,
+  the Network Port and the `BACnetStack_Tick()` lifecycle. The README's
+  "What is BACnet?" now points to the BACnet primer.
+- **The profile example table** links each profile to its bacnetstack.com page,
+  and names the stack issues blocked examples wait on without linking them.
+- **Shorter comments in `main.cpp`:** the property callback section explains the
+  `errorCode` argument and the stack's fallback in a few lines and links the
+  tutorial; the section headers say what each section does. History notes and
+  references to internal stack files are gone.
+- **Plain words instead of undefined terms** ("Simulation", "BACnet Surface",
+  "Failure Mode", "Peer", "Profile Function"); the README defines the Wire Tests.
+- **TUTORIAL.md** lists what the Network Port and `Reliability` need you to
+  serve.
+- **TODO.md** no longer has a section about an internal test tool, and names a
+  stack issue without a link the reader cannot open.
+
+### Fixed
+
+- `GetPropertyUnsignedInteger` no longer has a branch for the Network Port's
+  `APDU_Length`: the stack answers it for a BACnet/IP port and never asks.
+- TUTORIAL.md "Add a second analog input": a forgotten `Units` branch reads back
+  as `no-units`, without an error, as the table above it says.
 
 ## [1.4.1] - 2026-11-02
 
