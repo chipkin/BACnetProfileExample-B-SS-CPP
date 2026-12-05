@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
+- `common/` updated to 3.7.0 (shared password check, `--help` hook).
 - **Links to the stack documentation on bacnetstack.com:** the profile and BIBB
   pages, building the examples and presets, troubleshooting and debug logging,
   the new-device checklist, serving property values, the property callbacks,
