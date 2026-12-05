@@ -19,6 +19,11 @@
 // automatically by the stack) and announces itself with an unsolicited I-Am on
 // start-up.
 //
+// ONE EXTRA, NOT REQUIRED BY B-SS. The example also executes
+// DeviceCommunicationControl (DM-DCC-B, section 4): a management station can
+// tell it to stop and resume initiating messages. A B-SS does not have to; drop
+// section 4 and the lines in main() that name it if yours does not.
+//
 // THE SENSOR SIMULATION. This example has no real sensor, so section 2 below
 // simulates one: the temperature ramps up and down, the binary input toggles and
 // the multi-state input steps through its states, all on a timer. It is not
@@ -31,8 +36,8 @@
 //
 // A B-SS does NOT require WriteProperty, COV, alarms/events, scheduling, or
 // trending - so this example deliberately does NOT enable any of those. That is
-// the whole point of a profile example: implement exactly what the profile
-// asks for, nothing more.
+// the whole point of a profile example: implement what the profile asks for,
+// and mark the one extra (above) as an extra.
 //
 // The device exposes three read-only sensor objects plus the Network Port
 // object that every BACnet device must have. Each object is given a colour name
@@ -55,7 +60,7 @@
 //
 // Interactive keys (handled by the shared helper): h = help, q = quit,
 // up/down = nudge the simulated Analog Input 1 reading by +/-1.1. Command line:
-// --port <n>, --deviceID <n>, --deviceName <text>, --xml.
+// --port <n>, --deviceID <n>, --deviceName <text>, --dcc-password <string>, --xml.
 //
 // All the UDP/stack plumbing lives in common/CASExampleHelper so this file can
 // stay focused on the BACnet logic.
@@ -135,6 +140,15 @@ static const char* DEVICE_DESCRIPTION =
 static const char* VENDOR_NAME = "Chipkin Automation Systems";
 static const char* MODEL_NAME = "CAS BACnet Stack Example - B-SS";
 static std::string g_firmwareRevision;
+
+// DeviceCommunicationControl password (section 4). A management station may
+// include a password with a DeviceCommunicationControl request; the device
+// accepts the command only if it matches. Empty = accept any request (no password
+// required). The default is empty; `--dcc-password <string>` sets it at start-up
+// (main() below). It crosses the wire in PLAINTEXT - a guard against accidents, not
+// a security boundary. In your product, set it from your own configuration.
+static const char* DEFAULT_DCC_PASSWORD = "";  // "" = no password required
+static const char* g_dccPassword = DEFAULT_DCC_PASSWORD;
 
 // The sensor objects (all instance 1) and their colour names.
 static const uint32_t ANALOG_INPUT_INSTANCE = 1;       // "Bronze"
@@ -551,7 +565,68 @@ bool GetPropertyCharString(const uint32_t deviceInstance, const uint16_t objectT
 }
 
 // -----------------------------------------------------------------------------
-// 4. main(): load the stack, create the device and its objects, then run it
+// 4. DeviceCommunicationControl: a password-checked "stop talking" (DM-DCC-B,
+//    an extra - B-SS does not require it)
+//    https://bacnetstack.com/documentation/using-the-stack/device-communication-control/
+//
+// A management station sends DeviceCommunicationControl to tell a device to stop
+// or resume initiating messages - useful to quiet a noisy device during
+// commissioning. The CAS BACnet Stack runs the enable/disable state machine (and
+// the optional re-enable timer); this callback checks the optional password and
+// tells the application what was asked.
+//
+//   enableDisable: 0 = enable (resume), 1 = disable (stop initiating AND
+//                  responding), 2 = disable-initiation (keep responding).
+//   useTimeDuration/timeDuration: if set, the device auto-re-enables after
+//                  timeDuration minutes. The stack handles that timer.
+//
+// Return true to accept. On a false return, set *errorCode to the error you
+// mean, on every path. DeviceCommunicationControl sends
+// optional-functionality-not-supported and service-request-denied as SERVICES
+// errors, and any other code as SECURITY / password-failure.
+//
+// NOTE (Protocol_Revision >= 20): the plain "disable" value (1) is DEPRECATED.
+// Even if this callback accepts it, the stack rejects the request with
+// service-request-denied - the standard now expects "disable-initiation" (2)
+// (the device keeps answering reads but stops initiating). So at revision 30
+// only enable (0) and disable-initiation (2) actually take effect.
+// -----------------------------------------------------------------------------
+bool DeviceCommunicationControl(const uint32_t deviceInstance, const uint8_t enableDisable,
+                                const char* password, const uint8_t passwordLength,
+                                const bool useTimeDuration, const uint16_t timeDuration,
+                                uint32_t* errorCode) {
+    if (deviceInstance != g_deviceInstance) {
+        // Not our device. Set *errorCode on every false return (section 4 header).
+        *errorCode = ERROR_CODE_OPTIONAL_FUNCTIONALITY_NOT_SUPPORTED;
+        return false;
+    }
+    // The password crosses the wire in plaintext: a guard against accidents, not security.
+    if (!CASExampleHelper::PasswordMatches(password, passwordLength, g_dccPassword)) {
+        // password-failure: the stack pairs it with Error Class SECURITY (cl. 16.1.1.3.1).
+        printf("DeviceCommunicationControl: REJECTED (password failure)\n");
+        *errorCode = ERROR_CODE_PASSWORD_FAILURE;
+        return false;
+    }
+
+    // NOTE: the stack applies the deprecation rule AFTER this callback. For the
+    // deprecated plain "disable" (1) it overrides our acceptance and answers
+    // service-request-denied - so the line we print for that case reflects the
+    // request received, not a state the device entered.
+    const char* action = (enableDisable == DCC_ENABLE) ? "enable (resume communication)" :
+                         (enableDisable == DCC_DISABLE) ? "disable (1) - DEPRECATED, the stack will reject this" :
+                         (enableDisable == DCC_DISABLE_INITIATION) ? "disable-initiation (keep responding)" :
+                         "unknown";
+    if (useTimeDuration) {
+        printf("DeviceCommunicationControl: %s for %u minute(s)\n", action, timeDuration);
+    } else {
+        printf("DeviceCommunicationControl: %s (indefinitely)\n", action);
+    }
+    // Accept. Nothing to write to *errorCode on the success path.
+    return true;
+}
+
+// -----------------------------------------------------------------------------
+// 5. main(): load the stack, create the device and its objects, then run it
 // -----------------------------------------------------------------------------
 int main(int argc, char** argv) {
     // Show printf output immediately, even when stdout is piped to a file.
@@ -581,18 +656,23 @@ int main(int argc, char** argv) {
 
     // --- Command line + version --------------------------------------------
     // --help / --version print and exit, so handle them before we bind a socket.
-    // The help lists only the options this example reads: no --dcc-password (a
-    // B-SS has no DeviceCommunicationControl), and --deviceName (read below).
+    // The help lists exactly the options this example reads: --dcc-password
+    // (section 4), --deviceName and --xml (below).
     if (CASExampleHelper::HandleHelpAndVersionArgs(argc, argv, APP_NAME, APP_VERSION,
-                                                   false,   // no --dcc-password
+                                                   true,    // --dcc-password
                                                    true)) { // --deviceName
         return 0;
     }
     const uint16_t port = CASExampleHelper::ParsePortArg(argc, argv, 47808);
     g_deviceInstance = CASExampleHelper::ParseDeviceIdArg(argc, argv, g_deviceInstance);
     g_deviceName = CASExampleHelper::ParseDeviceNameArg(argc, argv, DEVICE_NAME);
+    g_dccPassword = CASExampleHelper::ParseDccPasswordArg(argc, argv, DEFAULT_DCC_PASSWORD);
     CASExampleHelper::ParseXmlLogArg(argc, argv); // --xml: dump every RX/TX frame as XML instead of one line (off by default)
     CASExampleHelper::PrintVersion(APP_NAME, APP_VERSION);
+    if (g_dccPassword[0] != '\0') {
+        // Say THAT a password is set, never what it is.
+        printf("FYI: DeviceCommunicationControl requires a password (--dcc-password).\n");
+    }
 
     // --- Bind the BACnet/IP socket -----------------------------------------
     if (!CASExampleHelper::SetupUDP(port)) {
@@ -621,6 +701,8 @@ int main(int argc, char** argv) {
     BACnetStack_RegisterCallbackGetPropertyCharacterString(GetPropertyCharString);
     BACnetStack_RegisterCallbackGetPropertyBool(GetPropertyBool);
     BACnetStack_RegisterCallbackGetPropertyOctetString(GetPropertyOctetString);
+    // DeviceCommunicationControl (section 4) - the extra, DM-DCC-B.
+    BACnetStack_RegisterCallbackDeviceCommunicationControl(DeviceCommunicationControl);
 
     // --- Create the device --------------------------------------------------
     if (!BACnetStack_AddDevice(g_deviceInstance)) {
@@ -653,6 +735,14 @@ int main(int argc, char** argv) {
         !BACnetStack_SetServiceEnabled(g_deviceInstance, SERVICE_WHO_HAS, true) ||
         !BACnetStack_SetServiceEnabled(g_deviceInstance, SERVICE_I_HAVE, true)) {
         printf("Error: Failed to enable the discovery services (Who-Is/I-Am, Who-Has/I-Have).\n");
+        return 1;
+    }
+
+    // DeviceCommunicationControl (DM-DCC-B) - the one extra, not required by B-SS.
+    // Without this the request is rejected as unrecognized-service, even with the
+    // callback registered above.
+    if (!BACnetStack_SetServiceEnabled(g_deviceInstance, SERVICE_DEVICE_COMMUNICATION_CONTROL, true)) {
+        printf("Error: Failed to enable the DeviceCommunicationControl service.\n");
         return 1;
     }
     // --- Add the read-only sensor objects -----------------------------------

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **DeviceCommunicationControl (DM-DCC-B), an extra B-SS does not require.**
+  `main.cpp` section 4 checks the optional password with common/'s
+  `PasswordMatches` and accepts enable and disable-initiation; the README, PICS
+  and VeriBACnet project files mark it "not required by B-SS".
+- **`--dcc-password <string>`** sets that password at start-up (default empty:
+  no password required). `--help` lists it.
+- **`tests/dcc_test.py`**: a wrong or missing password is refused with
+  `password-failure`, the deprecated `disable` with `service-request-denied`;
+  disable-initiation and enable with the right password are accepted and the
+  sensor keeps answering. Run by `run_wire_tests.py`.
+
 ### Changed
 
 - Updated to CAS BACnet Stack 6.x `83e04a2d` (6.1.2, 2026-12-02).
@@ -25,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Failure Mode", "Peer", "Profile Function"); the README defines the Wire Tests.
 - **TUTORIAL.md** lists what the Network Port and `Reliability` need you to
   serve.
+- **`tests/discovery_test.py`** describes its three named Network Port reads
+  instead of citing issue numbers, in its comments and check messages.
 - **TODO.md** no longer has a section about an internal test tool, and names a
   stack issue without a link the reader cannot open.
 
