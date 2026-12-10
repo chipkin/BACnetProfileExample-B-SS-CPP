@@ -248,7 +248,7 @@ Built on CAS BACnet Stack 6.x (`abd4cee1`, 6.0.21).
 - Cross-platform CMake build, with the CAS BACnet Stack as a git submodule
   (clone with `--recursive`) and Windows and Linux release binaries.
 
-[Unreleased]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.5.0...HEAD
 [1.5.0]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.3.0...v1.4.0
