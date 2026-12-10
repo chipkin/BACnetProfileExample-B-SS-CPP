@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-09
+
 ### Added
 
 - **DeviceCommunicationControl (DM-DCC-B), an extra B-SS does not require.**
@@ -247,6 +249,7 @@ Built on CAS BACnet Stack 6.x (`abd4cee1`, 6.0.21).
   (clone with `--recursive`) and Windows and Linux release binaries.
 
 [Unreleased]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.4.1...HEAD
+[1.5.0]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.2.0...v1.3.0
