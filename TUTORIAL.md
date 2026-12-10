@@ -19,10 +19,10 @@ in this example is silent, and the section it lives in is
 The example is intentionally small so it's easy to change.
 
 **Change a sensor's value or name** - edit the constants / callbacks in
-`main.cpp` (e.g. the Simulation's range and rates in section 2, or the
+`main.cpp` (e.g. the simulation's range and rates in section 2, or the
 `"Bronze"` string in `GetPropertyCharString`).
 
-**Replace the Simulation with your hardware** - section 2 of `main.cpp`
+**Replace the simulation with your hardware** - section 2 of `main.cpp`
 (`SensorSimulationTick()`) is the only code that changes the sensor values; the
 `GetProperty*` callbacks just hand back `g_analogInput1Value`,
 `g_binaryInput1Value` and `g_multiStateInput1Value`. Replace the function body
@@ -55,7 +55,9 @@ per-field note on each saying what to change it to. The device name there is
 only the default: each unit takes its own with `--deviceName` at start-up, as
 it takes its instance with `--deviceID`. That block is the
 authoritative checklist; it is in the source rather than here so it cannot be
-skipped by someone who only reads the code.
+skipped by someone who only reads the code. The full checklist for a new device is
+on bacnetstack.com:
+[New-device checklist](https://bacnetstack.com/documentation/getting-started/new-device-checklist/).
 
 ### Add a second analog input
 
@@ -127,10 +129,10 @@ if (!BACnetStack_AddObject(g_deviceInstance, OBJECT_TYPE_ANALOG_INPUT, ANALOG_IN
 // 4) DO NOT SKIP: serve its Units, in GetPropertyEnumerated.
 //    Units is a REQUIRED property of an Analog Input. The existing check reads
 //    `objectInstance == ANALOG_INPUT_INSTANCE`, which is instance 1 - so without
-//    this, reading Analog Input 2's Units returns an ERROR and the object is
-//    NON-CONFORMANT. It will still appear in the Object_List and its
-//    Present_Value will read back perfectly, so the device looks healthy right
-//    up until BTL certification.
+//    this, Analog Input 2's Units silently reads back as no-units (95), with no
+//    error (see the table above). The object is wrong, yet it appears in the
+//    Object_List and its Present_Value reads back perfectly, so the device looks
+//    healthy right up until BTL certification.
 //    GetPropertyEnumerated:  AI/2 + Units -> *value = ENGINEERING_UNITS_DEGREES_CELSIUS;
 ```
 
@@ -147,9 +149,18 @@ It differs per type — this is the checklist, so you do not have to infer it:
 
 | Object type | You must serve | Plus |
 |---|---|---|
-| Analog Input | `Present_Value` (Real), `Object_Name`, `Units` | — |
+| Analog Input | `Present_Value` (Real), `Object_Name`, `Units` | `Reliability` (Enumerated), once you enable it |
 | Binary Input | `Present_Value` (Enumerated), `Object_Name` | `Polarity` |
 | Multi-State Input | `Present_Value` (Unsigned), `Object_Name` | `Number_Of_States` |
+| Network Port (BACnet/IP) | `Object_Name`, `IP_Address` and `IP_Subnet_Mask` (Octet String, 4 octets), `BACnet_IP_UDP_Port` (Unsigned) | `BACnet_IP_Mode` (Enumerated), `IP_Default_Gateway`, `Reference_Port` |
+
+`Out_Of_Service` (Boolean) is required on all four, and served on type alone.
+The Network Port is the object people most often get wrong: the stack cannot know
+the host's IP address, so the port reports only the addressing your callbacks
+serve, and the stack builds the port's `MAC_Address` from `IP_Address` and
+`BACnet_IP_UDP_Port`. See
+[Network Port](https://bacnetstack.com/documentation/data-links/bacnet-ip/network-port/)
+on bacnetstack.com.
 
 ## Who serves what: the application or the stack?
 
@@ -163,7 +174,7 @@ property?" For Analog Input 1, the whole picture:
 | `Object_List` | **stack** | generated (Device object) |
 | `Property_List` | **stack** | generated |
 | `Status_Flags` | **stack** | generated - FAULT from `Reliability`, the other three bits FALSE here |
-| `Reliability` | **you** | `GetPropertyEnumerated` (optional; enabled in `main()`) - the Simulation's broken wire sets it to `open-loop` |
+| `Reliability` | **you** | `GetPropertyEnumerated` (optional; enabled in `main()`) - the simulation's broken wire sets it to `open-loop` |
 | `Event_State` | **stack**, sort of | no intrinsic alarming here, so nothing serves it — it reads `normal` only because `normal` is the enumeration's zero value and the stack substitutes a datatype default. Correct by coincidence, not design. |
 | `Out_Of_Service` | **you** | `GetPropertyBool` — matched on object **type only** |
 | `Present_Value` | **you** | `GetPropertyReal` |
@@ -189,7 +200,7 @@ rather than against "it looked fine in the explorer":
    passing, then check the values yourself. An `"Object <type>,<instance>"` placeholder name, `no-units` and `0` are the
    three shapes a missed callback takes. Its other two scripts check that the
    readings change and that a fault reads as `Reliability` + FAULT - if you replace
-   the Simulation with hardware, they show you whether your sampling reaches the
+   the simulation with hardware, they show you whether your sampling reaches the
    wire.
 3. Diff a new object of a type against the existing one of that type. Anything
    that differs and shouldn't is a callback that matched on instance.
@@ -199,8 +210,8 @@ rather than against "it looked fine in the explorer":
 ### Keeping the PICS honest
 
 `docs/PICS.md` is partly generated. `docs/objects.json` describes each object and
-who serves which property; the series tool regenerates the object tables from it
-plus the stack's own `docs/property-profile-reference.md` at the pinned commit:
+who serves which property; a tool in the example-series repository regenerates
+the object tables from it and the stack's own property data:
 
 ```bash
 python tools/gen-objects-properties.py BACnetProfileExample-B-SS-CPP            # rewrite

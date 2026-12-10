@@ -7,6 +7,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-09
+
+### Added
+
+- **DeviceCommunicationControl (DM-DCC-B), an extra B-SS does not require.**
+  `main.cpp` section 4 checks the optional password with common/'s
+  `PasswordMatches` and accepts enable and disable-initiation; the README, PICS
+  and VeriBACnet project files mark it "not required by B-SS".
+- **`--dcc-password <string>`** sets that password at start-up (default empty:
+  no password required). `--help` lists it.
+- **`tests/dcc_test.py`**: a wrong or missing password is refused with
+  `password-failure`, the deprecated `disable` with `service-request-denied`;
+  disable-initiation and enable with the right password are accepted and the
+  sensor keeps answering. Run by `run_wire_tests.py`.
+
+### Changed
+
+- Updated to CAS BACnet Stack 6.x `343774c8` (6.3.0, 2026-12-09). The PICS
+  Firmware Revision is now 6.3.0.0, and the VeriBACnet project (device snapshot,
+  EPICS and IUT description) is re-captured from the 6.3.0 build.
+- `common/` updated to 3.7.0 (shared password check, `--help` hook).
+- **Links to the stack documentation on bacnetstack.com:** the profile and BIBB
+  pages, building the examples and presets, troubleshooting and debug logging,
+  the new-device checklist, serving property values, the property callbacks,
+  the Network Port and the `BACnetStack_Tick()` lifecycle. The README's
+  "What is BACnet?" now points to the BACnet primer.
+- **The profile example table** links each profile to its bacnetstack.com page,
+  and names the stack issues blocked examples wait on without linking them.
+- **Shorter comments in `main.cpp`:** the property callback section explains the
+  `errorCode` argument and the stack's fallback in a few lines and links the
+  tutorial; the section headers say what each section does. History notes and
+  references to internal stack files are gone.
+- **Plain words instead of undefined terms** ("Simulation", "BACnet Surface",
+  "Failure Mode", "Peer", "Profile Function"); the README defines the Wire Tests.
+- **TUTORIAL.md** lists what the Network Port and `Reliability` need you to
+  serve.
+- **`tests/discovery_test.py`** describes its three named Network Port reads
+  instead of citing issue numbers, in its comments and check messages.
+- **TODO.md** no longer has a section about an internal test tool, and names a
+  stack issue without a link the reader cannot open.
+- `common/` 3.7.0 also keeps the device clock it hands the stack
+  (`SetClockOffsetSeconds`, `GetDeviceTime`), for the examples that execute
+  TimeSynchronization; this example does not, so nothing changes here.
+- CI: the checkout no longer leaves the access token in `.git/config`
+  (`persist-credentials: false`). The Wire Tests step is named "Wire Tests": it
+  runs every script in `tests/`, not only discovery.
+- docs/PICS.md gives Firmware Revision 6.1.2.0, the stack this example is built
+  on.
+
+### Fixed
+
+- `GetPropertyUnsignedInteger` no longer has a branch for the Network Port's
+  `APDU_Length`: the stack answers it for a BACnet/IP port and never asks.
+- TUTORIAL.md "Add a second analog input": a forgotten `Units` branch reads back
+  as `no-units`, without an error, as the table above it says.
+- **The VeriBACnet project matches this build again**, so its 7.1.1 and 7.1.3
+  pass (they failed). The device snapshot is re-captured; the EPICS and IUT
+  description give Firmware_Revision 6.1.2.0 (they had 6.0.23.0), and the EPICS
+  lists the Network Port's BBMD_Accept_FD_Registrations,
+  BBMD_Broadcast_Distribution_Table and BBMD_Foreign_Device_Table, which stack
+  6.1.2 lists on every BACnet/IP port it can make a BBMD (Table 12-71.3,
+  footnote 4).
+
 ## [1.4.1] - 2026-11-02
 
 Built on CAS BACnet Stack 6.x (`1e7dffe2b`).
@@ -186,6 +249,7 @@ Built on CAS BACnet Stack 6.x (`abd4cee1`, 6.0.21).
   (clone with `--recursive`) and Windows and Linux release binaries.
 
 [Unreleased]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.4.1...HEAD
+[1.5.0]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/chipkin/BACnetProfileExample-B-SS-CPP/compare/v1.2.0...v1.3.0

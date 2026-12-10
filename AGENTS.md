@@ -54,8 +54,8 @@ commands above.
 ## Run
 
 ```bash
-./build/BACnetExampleBSS [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"]   # Linux/macOS
-.\build\Release\BACnetExampleBSS.exe [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"]   # Windows
+./build/BACnetExampleBSS [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"] [--dcc-password <string>] [--xml]   # Linux/macOS
+.\build\Release\BACnetExampleBSS.exe [--port 47808] [--deviceID 389001] [--deviceName "Chipkin Example B-SS"] [--dcc-password <string>] [--xml]   # Windows
 ```
 
 Interactive keys while running: `h` help, `q` quit, up/down nudge the simulated Analog Input 1 reading.
@@ -65,9 +65,11 @@ Interactive keys while running: `h` help, `q` quit, up/down nudge the simulated 
 - Device is named "Chipkin Example B-SS"; objects use the series' colour names; vendor id 389.
 - Implement **only** the services and objects the B-SS profile requires - but
   expose **every required property** of each object for Protocol_Revision 30.
-- The sensor readings come from the **Simulation** in `main.cpp` section 2
-  (`SensorSimulationTick()`); it is outside the BACnet Surface and labelled so in
-  the README. Its broken-wire hook is test-only (`CAS_EXAMPLE_TEST_SENSOR_FAULT_FILE`,
+  The one exception is DM-DCC-B (DeviceCommunicationControl, `main.cpp`
+  section 4), an extra every example in the series carries; README and PICS
+  mark it "not required by B-SS".
+- The sensor readings come from the **simulation** in `main.cpp` section 2
+  (`SensorSimulationTick()`); it is not BACnet code, and the README says so. Its broken-wire hook is test-only (`CAS_EXAMPLE_TEST_SENSOR_FAULT_FILE`,
   an environment variable) - never a command-line option or a menu key.
 - This repository is the series template: keep it small and clean.
 - Match the surrounding code style: `const`-correct parameters, check every stack
@@ -80,7 +82,7 @@ Interactive keys while running: `h` help, `q` quit, up/down nudge the simulated 
 ## How to verify a change
 
 The Wire Tests in `tests/` automate this (README "Wire Tests"): discovery, the
-readings following the Simulation, and the Failure Modes -
+readings following the simulation, the failure modes, and DeviceCommunicationControl -
 `python3 tests/run_wire_tests.py --exe build/BACnetExampleBSS`. Run them after any
 change. A new check must fail with its feature removed (tests/README.md has the
 mutation table). Beyond them, verification is behavioural:
